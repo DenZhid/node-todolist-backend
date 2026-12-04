@@ -46,6 +46,7 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
+    # 443 занят nginx фронтенда. API снаружи — отдельный HTTPS-порт.
     ports:
       - "${HTTPS_PORT}:443"
     volumes:
