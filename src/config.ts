@@ -11,7 +11,7 @@ function required(name: string): string {
 export const config = {
   port: Number(process.env.PORT) || 3000,
   databaseUrl: required("DATABASE_URL"),
-  authSecret: required("AUTH_SECRET"),
+  authToken: required("AUTH_TOKEN"),
   userLogin: required("USER_LOGIN"),
   userFullName: required("USER_NAME"),
 };

@@ -6,14 +6,14 @@ datasource db {
   provider = "postgresql"
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Task {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  ownerLogin String    @map("owner_login") @db.VarChar
-  title      String    @db.VarChar
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerLogin String   @map("owner_login") @db.VarChar
+  title      String   @db.VarChar
   done       Boolean
-  runId      String    @map("run_id") @db.VarChar
-  createdAt  DateTime? @map("created_at") @db.Date
+  runId      String   @map("run_id") @db.VarChar
+  createdAt  DateTime @map("created_at") @db.Timestamptz(6)
 
+  @@index([ownerLogin, runId])
   @@map("tasks")
 }

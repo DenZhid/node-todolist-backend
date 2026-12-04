@@ -1,31 +1,42 @@
 import { Router } from "express";
-import { createTokenForLogin } from "../auth/token.js";
-import { config } from "../config.js";
+import { isValidAccessToken } from "../auth/token.js";
 import { AppError } from "../errors.js";
 
 export const loginRouter = Router();
 
-function parseLogin(value: unknown): string {
+function parseToken(body: unknown): string {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    throw new AppError(400, "Invalid request body");
+  }
+
+  const record = body as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (key !== "token") {
+      throw new AppError(400, `Unexpected field: ${key}`);
+    }
+  }
+
+  const value = record.token;
   if (value === undefined || value === null || value === "") {
-    throw new AppError(400, "login is required");
+    throw new AppError(400, "token is required");
   }
-  if (Array.isArray(value) || typeof value !== "string") {
-    throw new AppError(400, "login must be a string");
+  if (typeof value !== "string") {
+    throw new AppError(400, "token must be a string");
   }
-  const login = value.trim();
-  if (!login) {
-    throw new AppError(400, "login is required");
+
+  const token = value.trim();
+  if (!token) {
+    throw new AppError(400, "token is required");
   }
-  return login;
+  return token;
 }
 
-loginRouter.get("/", (req, res) => {
-  const login = parseLogin(req.query.login);
+loginRouter.post("/", (req, res) => {
+  const token = parseToken(req.body);
 
-  if (login !== config.userLogin) {
+  if (!isValidAccessToken(token)) {
     throw new AppError(401, "Unauthorized");
   }
 
-  const token = createTokenForLogin(login);
-  res.type("text/plain").send(token);
+  res.status(204).send();
 });

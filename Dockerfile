@@ -1,5 +1,7 @@
 FROM node:20-bookworm-slim AS builder
 
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -10,28 +12,31 @@ COPY prisma.config.ts ./
 COPY tsconfig.json ./
 COPY src ./src
 
-# prisma generate читает prisma.config.ts (DIRECT_URL), к БД не ходит
-ENV DIRECT_URL="postgresql://postgres:postgres@localhost:5432/postgres"
+# prisma generate только загружает prisma.config.ts и к БД не подключается.
+# env("DIRECT_URL") требует непустое значение; настоящий URL задаётся при запуске контейнера.
+ARG DIRECT_URL=postgresql://build:build@127.0.0.1:5432/build
+ENV DIRECT_URL=${DIRECT_URL}
 RUN npx prisma generate
 RUN npm run build
-RUN npm prune --omit=dev
 
 FROM node:20-bookworm-slim AS runner
+
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
 
-COPY --from=builder --chown=appuser:nodejs /app/package.json ./
-COPY --from=builder --chown=appuser:nodejs /app/package-lock.json ./
-COPY --from=builder --chown=appuser:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=appuser:nodejs /app/dist ./dist
-COPY --from=builder --chown=appuser:nodejs /app/prisma ./prisma
-COPY --from=builder --chown=appuser:nodejs /app/prisma.config.ts ./
+COPY --from=builder --chown=node:node /app/package.json ./
+COPY --from=builder --chown=node:node /app/package-lock.json ./
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/prisma ./prisma
+COPY --from=builder --chown=node:node /app/prisma.config.ts ./
 
-USER appuser
+USER node
 
 EXPOSE 3000
 
-CMD ["node", "dist/app.js"]
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node dist/app.js"]
